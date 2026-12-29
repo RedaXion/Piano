@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atelier Piano — Estudio y Metrónomo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation & Student Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="4" width="24" height="20" rx="4" stroke="currentColor" stroke-width="1.8"/>
+            <line x1="10" y1="4" x2="10" y2="24" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="18" y1="4" x2="18" y2="24" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="7.5" y="4" width="4.5" height="12" rx="1.2" fill="currentColor"/>
+            <rect x="16" y="4" width="4.5" height="12" rx="1.2" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Atelier Piano</h1>
+          <p class="brand-subtitle" id="studentGreeting">Cuaderno de ensayo</p>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Secciones">
+        <button class="tab-btn active" data-tab="practice" role="tab" aria-selected="true">Ensayar</button>
+        <button class="tab-btn" data-tab="history" role="tab" aria-selected="false">Historial</button>
+        <button class="tab-btn" data-tab="teacher" role="tab" aria-selected="false">Profesor</button>
+      </nav>
+    </header>
+
+    <!-- Progress & Points Overview Card -->
+    <section class="progress-banner" aria-label="Resumen de progreso">
+      <div class="progress-main">
+        <div class="progress-header">
+          <div>
+            <span class="progress-label">Progreso de la rutina</span>
+            <h2 class="progress-summary" id="progressSummary">0 de 0 ensayos completados</h2>
+          </div>
+          <span class="progress-percent" id="progressPercent">0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+          <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="stats-pills">
+        <div class="stat-card stat-points">
+          <span class="stat-icon" aria-hidden="true">★</span>
+          <div>
+            <span class="stat-value" id="totalPoints">0</span>
+            <span class="stat-caption">Puntos · <span id="studentLevel">Aprendiz</span></span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon" aria-hidden="true">⏱</span>
+          <div>
+            <span class="stat-value" id="totalTime">0 min</span>
+            <span class="stat-caption">Tiempo ensayado</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: PRACTICE STUDIO -->
+    <main class="tab-panel active" id="panel-practice">
+      <div class="studio-grid">
+        <!-- Left column: Exercise list -->
+        <aside class="card exercise-sidebar">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Mis ensayos</h3>
+              <p class="card-hint">Elige un ejercicio para practicar</p>
+            </div>
+            <button class="btn-text" id="newRoundBtn" title="Iniciar nueva ronda de práctica manteniendo tus puntos">
+              Nueva ronda
+            </button>
+          </div>
+
+          <div class="exercise-list" id="exerciseList" role="listbox" aria-label="Lista de ensayos">
+            <!-- Rendered by JS -->
+          </div>
+        </aside>
+
+        <!-- Right column: Active exercise + Metronome -->
+        <section class="card active-studio" id="activeStudio">
+          <div class="empty-state" id="emptyStudioState" hidden>
+            <p class="empty-title">No hay ensayos programados todavía</p>
+            <p class="empty-desc">Ve a la pestaña <strong>Profesor</strong> para crear el primer ejercicio con su BPM y material.</p>
+          </div>
+
+          <div id="studioContent">
+            <!-- Active exercise header -->
+            <div class="studio-header">
+              <div class="studio-meta">
+                <span class="badge badge-bpm" id="activeTargetBpmBadge">80 BPM objetivo</span>
+                <span class="badge badge-points" id="activePointsBadge">+20 pts</span>
+                <span class="badge badge-done" id="activeDoneBadge" hidden>✓ Completado</span>
+              </div>
+              <h2 class="studio-title" id="activeTitle">Escala de Do Mayor</h2>
+              <p class="studio-notes" id="activeNotes"></p>
+            </div>
+
+            <!-- Metronome Engine -->
+            <div class="metronome-box">
+              <div class="metronome-top">
+                <div class="bpm-display">
+                  <button class="icon-circle-btn" id="bpmMinusBtn" aria-label="Bajar BPM">−</button>
+                  <div class="bpm-readout">
+                    <span class="bpm-number" id="bpmValue">80</span>
+                    <span class="bpm-unit">BPM</span>
+                  </div>
+                  <button class="icon-circle-btn" id="bpmPlusBtn" aria-label="Subir BPM">+</button>
+                </div>
+
+                <div class="tempo-presets" aria-label="Velocidad respecto al objetivo">
+                  <button class="chip-btn" data-speed="0.75">75%</button>
+                  <button class="chip-btn" data-speed="0.85">85%</button>
+                  <button class="chip-btn active" data-speed="1">100%</button>
+                </div>
+              </div>
+
+              <input type="range" id="bpmSlider" class="bpm-slider" min="40" max="208" value="80" aria-label="Ajustar BPM" />
+
+              <!-- Visual Beat Indicator -->
+              <div class="beat-bar">
+                <div class="beat-dots" id="beatDots" aria-hidden="true">
+                  <!-- Beat dots rendered by JS -->
+                </div>
+                <div class="metronome-meta-controls">
+                  <label class="inline-select">
+                    <span>Compás</span>
+                    <select id="timeSigSelect" aria-label="Compás">
+                      <option value="2">2/4</option>
+                      <option value="3">3/4</option>
+                      <option value="4" selected>4/4</option>
+                      <option value="6">6/8</option>
+                    </select>
+                  </label>
+                  <label class="inline-select">
+                    <span>Sonido</span>
+                    <select id="soundSelect" aria-label="Tipo de sonido">
+                      <option value="wood" selected>Madera</option>
+                      <option value="classic">Clásico</option>
+                      <option value="soft">Suave</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Play / Pause + Session Timer + Check Action -->
+              <div class="practice-controls">
+                <button class="btn-play" id="playPauseBtn" aria-pressed="false">
+                  <span class="play-icon" id="playIcon">▶</span>
+                  <span id="playLabel">Iniciar metrónomo</span>
+                </button>
+
+                <div class="session-timer" aria-live="polite">
+                  <span class="timer-label">Ensayo actual</span>
+                  <span class="timer-value" id="sessionTimer">00:00</span>
+                </div>
+
+                <button class="btn-check" id="completeExerciseBtn">
+                  <span class="check-icon">✓</span>
+                  <span id="completeBtnLabel">Marcar completado</span>
+                </button>
+              </div>
+
+              <p class="flow-hint" id="flowHint">
+                Presiona <strong>Iniciar metrónomo</strong> para ensayar. Al pausar, haz clic en <strong>Marcar completado</strong> para sumar tus puntos.
+              </p>
+            </div>
+
+            <!-- Attached Material (PDF / Video) -->
+            <div class="material-section" id="materialSection" hidden>
+              <h3 class="section-subtitle">Material de apoyo</h3>
+              <div class="material-actions" id="materialActions"></div>
+              <div class="video-wrapper" id="videoWrapper" hidden></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 2: PRACTICE HISTORY -->
+    <section class="tab-panel" id="panel-history" hidden>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Registro de ensayos</h3>
+            <p class="card-hint">Cada ensayo completado suma puntos y queda guardado aquí</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-secondary btn-sm" id="exportProgressBtn">Exportar registro</button>
+            <button class="btn-text danger" id="clearHistoryBtn">Reiniciar historial</button>
+          </div>
+        </div>
+
+        <div class="history-list" id="historyList">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TEACHER MODE -->
+    <section class="tab-panel" id="panel-teacher" hidden>
+      <div class="teacher-grid">
+        <!-- Create / Edit Exercise Form -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title" id="formHeading">Nuevo ensayo</h3>
+              <p class="card-hint">Define el ejercicio, el BPM objetivo, puntos y material opcional</p>
+            </div>
+            <button class="btn-text" id="cancelEditBtn" hidden>Cancelar edición</button>
+          </div>
+
+          <form id="exerciseForm" class="form-stack">
+            <input type="hidden" id="editExerciseId" />
+
+            <div class="field">
+              <label for="exTitle">Nombre del ensayo *</label>
+              <input type="text" id="exTitle" required placeholder="Ej. Escala de Do Mayor (2 octavas)" />
+            </div>
+
+            <div class="field-row three">
+              <div class="field">
+                <label for="exBpm">BPM objetivo *</label>
+                <input type="number" id="exBpm" min="40" max="208" value="80" required />
+              </div>
+              <div class="field">
+                <label for="exTimeSig">Compás</label>
+                <select id="exTimeSig">
+                  <option value="2">2/4</option>
+                  <option value="3">3/4</option>
+                  <option value="4" selected>4/4</option>
+                  <option value="6">6/8</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="exPoints">Puntos</label>
+                <input type="number" id="exPoints" min="5" max="500" step="5" value="20" required />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="exNotes">Indicaciones para el alumno</label>
+              <textarea id="exNotes" rows="3" placeholder="Ej. Practicar primero manos separadas, mantener muñeca relajada y pulso estable."></textarea>
+            </div>
+
+            <div class="field-row two">
+              <div class="field">
+                <label for="exPdf">Enlace a PDF / Partitura (opcional)</label>
+                <input type="text" id="exPdf" placeholder="https://drive.google.com/... o material/obra.pdf" />
+              </div>
+              <div class="field">
+                <label for="exVideo">Enlace a Video de YouTube (opcional)</label>
+                <input type="url" id="exVideo" placeholder="https://youtu.be/... (puede ser No listado)" />
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary" id="saveExerciseBtn">Guardar ensayo</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Manage Exercises & Share Routine -->
+        <div class="teacher-side">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Compartir con tus alumnos</h3>
+                <p class="card-hint">Copia un enlace con toda la rutina cargada o ajusta el nombre del alumno</p>
+              </div>
+            </div>
+
+            <div class="form-stack">
+              <div class="field">
+                <label for="studentNameInput">Nombre del alumno (opcional)</label>
+                <input type="text" id="studentNameInput" placeholder="Ej. Sofía" />
+              </div>
+
+              <div class="share-buttons">
+                <button type="button" class="btn-primary" id="copyShareLinkBtn">Copiar enlace de rutina</button>
+                <button type="button" class="btn-secondary" id="exportJsonBtn">Descargar rutina (.json)</button>
+              </div>
+              <p class="helper-note">
+                Cuando tu alumno abra el enlace compartido en su celular o tablet, verá exactamente los ensayos, BPM y materiales que programaste.
+              </p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Ensayos programados</h3>
+                <p class="card-hint">Edita o elimina ejercicios de la rutina</p>
+              </div>
+            </div>
+            <div class="teacher-exercise-list" id="teacherExerciseList">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
