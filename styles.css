@@ -1,5 +1,6 @@
 /* =========================================================
    Atelier Piano — Warm Minimalist Piano Studio Theme
+   Optimized for Desktop, Tablet & Smartphone
    ========================================================= */
 
 :root {
@@ -33,7 +34,7 @@
   --radius-lg: 22px;
 
   --shadow-sm: 0 2px 8px rgba(31, 28, 24, 0.04);
-  --shadow-md: 0 10px 30px rgba(31, 28, 24, 0.06);
+  --shadow-md: 0 12px 32px rgba(31, 28, 24, 0.08);
 
   --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -45,6 +46,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
@@ -54,6 +59,7 @@ body {
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 button,
@@ -66,12 +72,121 @@ textarea {
 
 button {
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
+/* =========================================================
+   Login Screen
+   ========================================================= */
+.login-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(circle at top right, rgba(184, 102, 47, 0.08), transparent 48%),
+    radial-gradient(circle at bottom left, rgba(47, 122, 87, 0.06), transparent 45%),
+    var(--bg);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 32px 26px 28px;
+  box-shadow: var(--shadow-md);
+}
+
+.login-brand {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.brand-mark-lg {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  margin: 0 auto 14px;
+}
+
+.brand-mark-lg svg {
+  width: 30px;
+  height: 30px;
+}
+
+.login-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.login-subtitle {
+  margin: 5px 0 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrap input {
+  padding-right: 68px;
+}
+
+.toggle-pass-btn {
+  position: absolute;
+  right: 8px;
+  border: none;
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.toggle-pass-btn:hover {
+  color: var(--ink);
+}
+
+.login-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.btn-login {
+  width: 100%;
+  padding: 13px 18px;
+  font-size: 0.98rem;
+  margin-top: 2px;
+}
+
+.session-note {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+/* =========================================================
+   Main App Shell
+   ========================================================= */
 .app-shell {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 24px 20px 56px;
+  padding: 22px 20px 56px;
 }
 
 /* Topbar */
@@ -79,18 +194,29 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 22px;
+  gap: 14px;
+  margin-bottom: 20px;
   flex-wrap: wrap;
+}
+
+.topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex: 1;
+  min-width: 260px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
+  min-width: 0;
 }
 
 .brand-mark {
+  flex-shrink: 0;
   width: 44px;
   height: 44px;
   border-radius: 13px;
@@ -109,7 +235,7 @@ button {
 .brand-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.38rem;
+  font-size: 1.35rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -117,8 +243,50 @@ button {
 
 .brand-subtitle {
   margin: 2px 0 0;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.user-pill {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 6px 11px;
+  border-radius: 999px;
+}
+
+.user-pill.is-admin {
+  background: var(--accent-soft);
+  border-color: #e6c4aa;
+  color: var(--accent-hover);
+}
+
+.btn-logout {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.btn-logout:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
 }
 
 /* Tabs */
@@ -134,7 +302,7 @@ button {
 .tab-btn {
   border: none;
   background: transparent;
-  padding: 8px 18px;
+  padding: 9px 18px;
   border-radius: 10px;
   font-size: 0.9rem;
   font-weight: 600;
@@ -162,8 +330,8 @@ button {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 24px;
-  margin-bottom: 22px;
+  gap: 22px;
+  margin-bottom: 20px;
 }
 
 .progress-header {
@@ -176,7 +344,7 @@ button {
 
 .progress-label {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   font-weight: 600;
@@ -185,7 +353,7 @@ button {
 
 .progress-summary {
   margin: 2px 0 0;
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 600;
   color: var(--ink);
 }
@@ -217,19 +385,20 @@ button {
 }
 
 .stats-pills {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 
 .stat-card {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 11px 16px;
+  gap: 10px;
+  padding: 11px 15px;
   background: var(--surface-soft);
   border: 1px solid var(--border);
   border-radius: 14px;
-  min-width: 148px;
+  min-width: 142px;
 }
 
 .stat-points {
@@ -238,7 +407,7 @@ button {
 }
 
 .stat-icon {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   line-height: 1;
   color: var(--gold);
 }
@@ -249,7 +418,7 @@ button {
 
 .stat-value {
   display: block;
-  font-size: 1.2rem;
+  font-size: 1.18rem;
   font-weight: 700;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -257,7 +426,7 @@ button {
 
 .stat-caption {
   display: block;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--ink-soft);
 }
 
@@ -366,7 +535,7 @@ button {
 
 .item-title {
   display: block;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 600;
   color: var(--ink);
   margin-bottom: 4px;
@@ -375,8 +544,8 @@ button {
 .item-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  font-size: 0.78rem;
+  gap: 6px;
+  font-size: 0.76rem;
   color: var(--ink-soft);
 }
 
@@ -393,7 +562,7 @@ button {
 
 /* Active Studio Panel */
 .studio-header {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .studio-meta {
@@ -430,7 +599,7 @@ button {
 .studio-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.7rem;
+  font-size: 1.65rem;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -439,7 +608,7 @@ button {
 .studio-notes {
   margin: 8px 0 0;
   color: var(--ink-soft);
-  font-size: 0.95rem;
+  font-size: 0.94rem;
 }
 
 .studio-notes:empty {
@@ -451,14 +620,14 @@ button {
   background: var(--surface-soft);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 22px;
+  padding: 20px;
 }
 
 .metronome-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
   margin-bottom: 14px;
 }
@@ -466,7 +635,7 @@ button {
 .bpm-display {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
 }
 
 .bpm-readout {
@@ -487,19 +656,19 @@ button {
 }
 
 .bpm-unit {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--ink-muted);
 }
 
 .icon-circle-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid var(--border-strong);
   background: var(--surface);
-  font-size: 1.35rem;
+  font-size: 1.4rem;
   line-height: 1;
   display: grid;
   place-items: center;
@@ -523,7 +692,7 @@ button {
 .chip-btn {
   border: 1px solid var(--border-strong);
   background: var(--surface);
-  padding: 6px 12px;
+  padding: 8px 13px;
   border-radius: 999px;
   font-size: 0.82rem;
   font-weight: 600;
@@ -557,8 +726,8 @@ button {
 .bpm-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--accent);
   border: 3px solid #fff;
@@ -567,8 +736,8 @@ button {
 }
 
 .bpm-slider::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--accent);
   border: 3px solid #fff;
@@ -581,7 +750,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
   padding: 12px 16px;
   background: var(--surface);
@@ -622,14 +791,14 @@ button {
 
 .metronome-meta-controls {
   display: flex;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .inline-select {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--ink-soft);
@@ -639,7 +808,7 @@ button {
   border: 1px solid var(--border-strong);
   background: var(--surface-soft);
   border-radius: 8px;
-  padding: 5px 9px;
+  padding: 6px 9px;
   font-size: 0.84rem;
   font-weight: 600;
   color: var(--ink);
@@ -658,6 +827,7 @@ button {
   border: none;
   border-radius: 14px;
   padding: 15px 18px;
+  min-height: 52px;
   font-size: 0.96rem;
   font-weight: 700;
   display: inline-flex;
@@ -757,7 +927,7 @@ button {
 
 .section-subtitle {
   margin: 0 0 12px;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: var(--ink-soft);
   text-transform: uppercase;
@@ -814,9 +984,9 @@ button {
   border: none;
   background: var(--accent);
   color: #fff;
-  padding: 11px 18px;
+  padding: 12px 18px;
   border-radius: 12px;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   font-weight: 600;
   transition: background 0.16s ease;
 }
@@ -872,6 +1042,7 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .history-list {
@@ -893,7 +1064,7 @@ button {
 
 .history-title {
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
 }
 
 .history-sub {
@@ -960,8 +1131,8 @@ button {
   width: 100%;
   border: 1px solid var(--border-strong);
   border-radius: 11px;
-  padding: 10px 12px;
-  font-size: 0.92rem;
+  padding: 11px 13px;
+  font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
   background: var(--surface);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -1041,14 +1212,16 @@ button {
 /* Toast */
 .toast {
   position: fixed;
-  bottom: 24px;
+  bottom: max(20px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  text-align: center;
   background: var(--ink);
   color: #fff;
   padding: 12px 20px;
   border-radius: 999px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
   box-shadow: var(--shadow-md);
   z-index: 50;
@@ -1066,33 +1239,165 @@ button {
   }
 }
 
-/* Responsive */
+/* =========================================================
+   Responsive — Tablet & Smartphone
+   ========================================================= */
 @media (max-width: 900px) {
   .progress-banner {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
 
   .studio-grid,
   .teacher-grid {
     grid-template-columns: 1fr;
   }
+
+  /* On mobile/tablet, put active metronome ABOVE the list or keep list compact */
+  .active-studio {
+    order: -1;
+  }
 }
 
 @media (max-width: 600px) {
   .app-shell {
-    padding: 16px 14px 48px;
+    padding: 14px 14px calc(44px + env(safe-area-inset-bottom));
+  }
+
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .topbar-row {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+
+  .brand-mark svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .brand-title {
+    font-size: 1.18rem;
+  }
+
+  .brand-subtitle {
+    font-size: 0.78rem;
+  }
+
+  .user-pill {
+    font-size: 0.74rem;
+    padding: 5px 9px;
+  }
+
+  .btn-logout {
+    font-size: 0.74rem;
+    padding: 5px 10px;
+  }
+
+  .tabs {
+    width: 100%;
+    display: flex;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 10px 8px;
+    font-size: 0.88rem;
+    text-align: center;
+  }
+
+  .progress-banner {
+    padding: 16px;
+    border-radius: 18px;
+    margin-bottom: 16px;
+  }
+
+  .progress-summary {
+    font-size: 0.94rem;
+  }
+
+  .progress-percent {
+    font-size: 1.4rem;
+  }
+
+  .stats-pills {
+    gap: 10px;
+  }
+
+  .stat-card {
+    min-width: 0;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .stat-value {
+    font-size: 1.05rem;
+  }
+
+  .stat-caption {
+    font-size: 0.71rem;
   }
 
   .card {
     padding: 18px 16px;
+    border-radius: 18px;
+  }
+
+  .studio-title {
+    font-size: 1.38rem;
+  }
+
+  .metronome-box {
+    padding: 16px 14px;
+  }
+
+  .metronome-top {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .bpm-number {
+    font-size: 2.75rem;
+  }
+
+  .tempo-presets {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .beat-bar {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .metronome-meta-controls {
+    width: 100%;
+    justify-content: center;
   }
 
   .practice-controls {
     grid-template-columns: 1fr;
+    gap: 10px;
   }
 
-  .stats-pills {
-    flex-direction: column;
+  .session-timer {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 10px 16px;
   }
 
   .field-row.two,
@@ -1100,7 +1405,13 @@ button {
     grid-template-columns: 1fr;
   }
 
-  .bpm-number {
-    font-size: 2.5rem;
+  .history-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .login-card {
+    padding: 26px 20px 24px;
   }
 }

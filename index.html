@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#faf7f2" />
   <title>Atelier Piano — Estudio y Metrónomo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -10,11 +11,11 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Navigation & Student Header -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
+  <!-- LOGIN SCREEN -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-mark brand-mark-lg" aria-hidden="true">
           <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect x="2" y="4" width="24" height="20" rx="4" stroke="currentColor" stroke-width="1.8"/>
             <line x1="10" y1="4" x2="10" y2="24" stroke="currentColor" stroke-width="1.5"/>
@@ -23,16 +24,82 @@
             <rect x="16" y="4" width="4.5" height="12" rx="1.2" fill="currentColor"/>
           </svg>
         </div>
-        <div>
-          <h1 class="brand-title">Atelier Piano</h1>
-          <p class="brand-subtitle" id="studentGreeting">Cuaderno de ensayo</p>
+        <h1 class="login-title">Atelier Piano</h1>
+        <p class="login-subtitle">Inicia sesión para acceder a tus ensayos</p>
+      </div>
+
+      <form id="loginForm" class="form-stack" autocomplete="on">
+        <div class="field">
+          <label for="loginUser">Usuario</label>
+          <input
+            type="text"
+            id="loginUser"
+            name="username"
+            required
+            autocomplete="username"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="Tu usuario"
+          />
+        </div>
+
+        <div class="field">
+          <label for="loginPass">Contraseña</label>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="loginPass"
+              name="password"
+              required
+              autocomplete="current-password"
+              placeholder="Tu contraseña"
+            />
+            <button type="button" class="toggle-pass-btn" id="togglePassBtn" aria-label="Mostrar u ocultar contraseña">
+              Ver
+            </button>
+          </div>
+        </div>
+
+        <p class="login-error" id="loginError" role="alert" hidden></p>
+
+        <button type="submit" class="btn-primary btn-login">Entrar al estudio</button>
+        <p class="session-note">Tu sesión quedará guardada automáticamente por 45 días en este dispositivo.</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL (hidden until authenticated) -->
+  <div class="app-shell" id="appShell" hidden>
+    <!-- Top Navigation & Student Header -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="4" width="24" height="20" rx="4" stroke="currentColor" stroke-width="1.8"/>
+              <line x1="10" y1="4" x2="10" y2="24" stroke="currentColor" stroke-width="1.5"/>
+              <line x1="18" y1="4" x2="18" y2="24" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="7.5" y="4" width="4.5" height="12" rx="1.2" fill="currentColor"/>
+              <rect x="16" y="4" width="4.5" height="12" rx="1.2" fill="currentColor"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">Atelier Piano</h1>
+            <p class="brand-subtitle" id="studentGreeting">Cuaderno de ensayo</p>
+          </div>
+        </div>
+
+        <div class="user-bar">
+          <span class="user-pill" id="userBadge">MarioAdolfo</span>
+          <button type="button" class="btn-logout" id="logoutBtn">Salir</button>
         </div>
       </div>
 
       <nav class="tabs" role="tablist" aria-label="Secciones">
         <button class="tab-btn active" data-tab="practice" role="tab" aria-selected="true">Ensayar</button>
         <button class="tab-btn" data-tab="history" role="tab" aria-selected="false">Historial</button>
-        <button class="tab-btn" data-tab="teacher" role="tab" aria-selected="false">Profesor</button>
+        <button class="tab-btn" data-tab="teacher" id="teacherTabBtn" role="tab" aria-selected="false" hidden>Profesor</button>
       </nav>
     </header>
 
@@ -93,7 +160,7 @@
         <section class="card active-studio" id="activeStudio">
           <div class="empty-state" id="emptyStudioState" hidden>
             <p class="empty-title">No hay ensayos programados todavía</p>
-            <p class="empty-desc">Ve a la pestaña <strong>Profesor</strong> para crear el primer ejercicio con su BPM y material.</p>
+            <p class="empty-desc" id="emptyStudioDesc">Tu profesor aún no ha agregado ejercicios a tu rutina.</p>
           </div>
 
           <div id="studioContent">
@@ -199,7 +266,7 @@
           </div>
           <div class="header-actions">
             <button class="btn-secondary btn-sm" id="exportProgressBtn">Exportar registro</button>
-            <button class="btn-text danger" id="clearHistoryBtn">Reiniciar historial</button>
+            <button class="btn-text danger" id="clearHistoryBtn" hidden>Reiniciar historial</button>
           </div>
         </div>
 
@@ -209,7 +276,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: TEACHER MODE -->
+    <!-- TAB 3: TEACHER MODE (Admin only) -->
     <section class="tab-panel" id="panel-teacher" hidden>
       <div class="teacher-grid">
         <!-- Create / Edit Exercise Form -->
@@ -277,15 +344,15 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Compartir con tus alumnos</h3>
-                <p class="card-hint">Copia un enlace con toda la rutina cargada o ajusta el nombre del alumno</p>
+                <h3 class="card-title">Compartir con tu alumno</h3>
+                <p class="card-hint">Copia un enlace con toda la rutina cargada para enviárselo a MarioAdolfo</p>
               </div>
             </div>
 
             <div class="form-stack">
               <div class="field">
-                <label for="studentNameInput">Nombre del alumno (opcional)</label>
-                <input type="text" id="studentNameInput" placeholder="Ej. Sofía" />
+                <label for="studentNameInput">Nombre mostrado del alumno</label>
+                <input type="text" id="studentNameInput" placeholder="Mario Adolfo" />
               </div>
 
               <div class="share-buttons">

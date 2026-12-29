@@ -1,10 +1,38 @@
 /* =========================================================
    Atelier Piano — Metrónomo, Registro de Ensayos y Progreso
-   Ligero, sin dependencias externas, listo para GitHub Pages
+   Sesión persistente de 45 días + Roles (Alumno / Profesor)
    ========================================================= */
 
 (() => {
   const STORAGE_KEY = "atelier_piano_state_v1";
+  const SESSION_KEY = "atelier_piano_session_v1";
+  const SESSION_DAYS = 45;
+  const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
+
+  // Deterministic lightweight hash for static client-side check
+  function hashCredential(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  }
+
+  const ACCOUNTS = [
+    {
+      username: "MarioAdolfo",
+      passHash: hashCredential("MarioAdolfo::M12345"),
+      role: "student",
+      displayName: "Mario Adolfo"
+    },
+    {
+      username: "Admin",
+      passHash: hashCredential("Admin::Admin123"),
+      role: "teacher",
+      displayName: "Profesor"
+    }
+  ];
 
   const DEFAULT_EXERCISES = [
     {
@@ -51,6 +79,7 @@
 
   // ---------------- State ----------------
   const state = loadState();
+  let session = loadSession();
   let selectedId = state.exercises[0]?.id || null;
 
   // Current practice session state (for the selected exercise)
@@ -71,7 +100,18 @@
 
   // ---------------- DOM Elements ----------------
   const els = {
+    loginScreen: document.getElementById("loginScreen"),
+    loginForm: document.getElementById("loginForm"),
+    loginUser: document.getElementById("loginUser"),
+    loginPass: document.getElementById("loginPass"),
+    togglePassBtn: document.getElementById("togglePassBtn"),
+    loginError: document.getElementById("loginError"),
+    appShell: document.getElementById("appShell"),
+
     studentGreeting: document.getElementById("studentGreeting"),
+    userBadge: document.getElementById("userBadge"),
+    logoutBtn: document.getElementById("logoutBtn"),
+    teacherTabBtn: document.getElementById("teacherTabBtn"),
     tabs: document.querySelectorAll(".tab-btn"),
     panels: {
       practice: document.getElementById("panel-practice"),
@@ -91,6 +131,7 @@
     newRoundBtn: document.getElementById("newRoundBtn"),
 
     emptyStudioState: document.getElementById("emptyStudioState"),
+    emptyStudioDesc: document.getElementById("emptyStudioDesc"),
     studioContent: document.getElementById("studioContent"),
     activeTargetBpmBadge: document.getElementById("activeTargetBpmBadge"),
     activePointsBadge: document.getElementById("activePointsBadge"),
@@ -144,10 +185,104 @@
     toast: document.getElementById("toast")
   };
 
+  // ---------------- Session (45 days) ----------------
+  function loadSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.username && parsed.role && typeof parsed.expiresAt === "number") {
+        if (Date.now() < parsed.expiresAt) {
+          return parsed;
+        }
+        localStorage.removeItem(SESSION_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return null;
+  }
+
+  function saveSession(account) {
+    const data = {
+      username: account.username,
+      role: account.role,
+      displayName: account.displayName,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + SESSION_MS
+    };
+    session = data;
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(data));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function clearSession() {
+    session = null;
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch {
+      // Ignore
+    }
+  }
+
+  function isTeacher() {
+    return session?.role === "teacher";
+  }
+
+  function switchTab(target) {
+    // Enforce role access: student can never open teacher tab
+    if (target === "teacher" && !isTeacher()) {
+      target = "practice";
+    }
+    if (target !== "practice" && isPlaying) {
+      stopMetronome(false);
+    }
+    els.tabs.forEach((b) => {
+      const active = b.dataset.tab === target;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", String(active));
+    });
+    Object.entries(els.panels).forEach(([key, panel]) => {
+      const active = key === target;
+      panel.classList.toggle("active", active);
+      panel.hidden = !active;
+    });
+  }
+
+  function applyAuthUI() {
+    if (!session) {
+      stopMetronome(false);
+      els.appShell.hidden = true;
+      els.loginScreen.hidden = false;
+      els.loginError.hidden = true;
+      return;
+    }
+
+    els.loginScreen.hidden = true;
+    els.appShell.hidden = false;
+
+    const admin = isTeacher();
+    els.teacherTabBtn.hidden = !admin;
+    els.clearHistoryBtn.hidden = !admin;
+    els.userBadge.textContent = session.username;
+    els.userBadge.classList.toggle("is-admin", admin);
+
+    els.emptyStudioDesc.textContent = admin
+      ? "Ve a la pestaña Profesor para crear el primer ejercicio con su BPM y material."
+      : "Tu profesor aún no ha agregado ejercicios a tu rutina.";
+
+    // Always start cleanly on Practice tab when entering
+    switchTab("practice");
+    renderAll();
+  }
+
   // ---------------- Persistence & URL Import ----------------
   function loadState() {
     const fallback = {
-      studentName: "",
+      studentName: "Mario Adolfo",
       exercises: structuredClone(DEFAULT_EXERCISES),
       completedIds: [],
       points: 0,
@@ -185,16 +320,14 @@
       const payload = JSON.parse(jsonStr);
       if (payload && Array.isArray(payload.exercises) && payload.exercises.length > 0) {
         state.exercises = payload.exercises;
-        if (typeof payload.studentName === "string") {
-          state.studentName = payload.studentName;
+        if (typeof payload.studentName === "string" && payload.studentName.trim()) {
+          state.studentName = payload.studentName.trim();
         }
-        // Keep only completedIds that still exist in the new routine
         const validIds = new Set(state.exercises.map((e) => e.id));
         state.completedIds = state.completedIds.filter((id) => validIds.has(id));
         selectedId = state.exercises[0].id;
         saveState();
         showToast("Rutina del profesor cargada correctamente");
-        // Clean hash so reloads don't overwrite future local edits
         history.replaceState(null, "", window.location.pathname + window.location.search);
       }
     } catch {
@@ -232,7 +365,6 @@
       gain.gain.setValueAtTime(isAccent ? 0.25 : 0.14, time);
       gain.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
     } else {
-      // soft
       osc.type = "sine";
       osc.frequency.setValueAtTime(isAccent ? 880 : 587, time);
       gain.gain.setValueAtTime(isAccent ? 0.42 : 0.24, time);
@@ -244,7 +376,6 @@
     osc.start(time);
     osc.stop(time + 0.07);
 
-    // Sync visual beat indicator close to exact audio time
     const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
     window.setTimeout(() => {
       if (isPlaying) highlightBeatDot(beatIndex);
@@ -255,7 +386,7 @@
     try {
       ensureAudioContext();
       const now = audioCtx.currentTime;
-      const notes = [523.25, 659.25, 783.99]; // C5 - E5 - G5 warm triad
+      const notes = [523.25, 659.25, 783.99];
       notes.forEach((freq, idx) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -292,7 +423,6 @@
     nextNoteTime = audioCtx.currentTime + 0.04;
     schedulerTimerId = window.setInterval(scheduler, LOOKAHEAD_MS);
 
-    // Start practice timer
     if (!timerInterval) {
       timerInterval = window.setInterval(() => {
         sessionSeconds += 1;
@@ -397,8 +527,10 @@
   }
 
   function renderHeaderAndProgress() {
-    const name = state.studentName.trim();
-    els.studentGreeting.textContent = name ? `Cuaderno de ensayo · ${name}` : "Cuaderno de ensayo";
+    const name = state.studentName.trim() || "Mario Adolfo";
+    els.studentGreeting.textContent = isTeacher()
+      ? `Modo Profesor · Alumno: ${name}`
+      : `Hola, ${name}`;
     els.studentNameInput.value = state.studentName;
 
     const total = state.exercises.length;
@@ -458,6 +590,9 @@
           selectedId = ex.id;
           renderExerciseList();
           renderActiveStudio();
+          if (window.innerWidth <= 900) {
+            els.activeStudio.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
         }
       });
 
@@ -543,7 +678,6 @@
     const ex = getSelectedExercise();
     if (!ex) return;
 
-    // Pause metronome automatically if still running
     if (isPlaying) {
       stopMetronome(false);
     }
@@ -611,8 +745,9 @@
     });
   }
 
-  // ---------------- Teacher Mode ----------------
+  // ---------------- Teacher Mode (Admin only) ----------------
   function renderTeacherList() {
+    if (!isTeacher()) return;
     els.teacherExerciseList.innerHTML = "";
     if (state.exercises.length === 0) {
       els.teacherExerciseList.innerHTML = `<p class="helper-note">No hay ensayos creados aún.</p>`;
@@ -641,6 +776,7 @@
   }
 
   function startEditingExercise(ex) {
+    if (!isTeacher()) return;
     els.editExerciseId.value = ex.id;
     els.exTitle.value = ex.title;
     els.exBpm.value = ex.bpm;
@@ -668,6 +804,7 @@
   }
 
   function deleteExercise(id) {
+    if (!isTeacher()) return;
     state.exercises = state.exercises.filter((e) => e.id !== id);
     state.completedIds = state.completedIds.filter((cid) => cid !== id);
     if (selectedId === id) {
@@ -693,24 +830,45 @@
     return `${window.location.origin}${window.location.pathname}#rutina=${encoded}`;
   }
 
-  // ---------------- Event Listeners ----------------
+  // ---------------- Auth Events ----------------
+  els.loginForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const user = els.loginUser.value.trim();
+    const pass = els.loginPass.value;
+
+    const matched = ACCOUNTS.find(
+      (acc) => acc.username === user && acc.passHash === hashCredential(`${user}::${pass}`)
+    );
+
+    if (!matched) {
+      els.loginError.textContent = "Usuario o contraseña incorrectos. Verifica las mayúsculas.";
+      els.loginError.hidden = false;
+      els.loginPass.select();
+      return;
+    }
+
+    els.loginError.hidden = true;
+    saveSession(matched);
+    els.loginForm.reset();
+    applyAuthUI();
+    showToast(`Bienvenido, ${matched.displayName}`);
+  });
+
+  els.togglePassBtn.addEventListener("click", () => {
+    const isHidden = els.loginPass.type === "password";
+    els.loginPass.type = isHidden ? "text" : "password";
+    els.togglePassBtn.textContent = isHidden ? "Ocultar" : "Ver";
+  });
+
+  els.logoutBtn.addEventListener("click", () => {
+    clearSession();
+    applyAuthUI();
+    showToast("Sesión cerrada");
+  });
+
+  // ---------------- App Events ----------------
   els.tabs.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.tab;
-      if (target !== "practice" && isPlaying) {
-        stopMetronome(false);
-      }
-      els.tabs.forEach((b) => {
-        const active = b.dataset.tab === target;
-        b.classList.toggle("active", active);
-        b.setAttribute("aria-selected", String(active));
-      });
-      Object.entries(els.panels).forEach(([key, panel]) => {
-        const active = key === target;
-        panel.classList.toggle("active", active);
-        panel.hidden = !active;
-      });
-    });
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
   els.bpmSlider.addEventListener("input", (e) => setBpm(Number(e.target.value)));
@@ -733,11 +891,8 @@
   });
 
   els.playPauseBtn.addEventListener("click", () => {
-    if (isPlaying) {
-      stopMetronome(true);
-    } else {
-      startMetronome();
-    }
+    if (isPlaying) stopMetronome(true);
+    else startMetronome();
   });
 
   els.completeExerciseBtn.addEventListener("click", completeCurrentExercise);
@@ -757,6 +912,8 @@
 
   els.exerciseForm.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!isTeacher()) return;
+
     const editId = els.editExerciseId.value;
     const item = {
       id: editId || `ex-${Date.now()}`,
@@ -788,12 +945,14 @@
   els.cancelEditBtn.addEventListener("click", resetTeacherForm);
 
   els.studentNameInput.addEventListener("input", (e) => {
+    if (!isTeacher()) return;
     state.studentName = e.target.value;
     saveState();
     renderHeaderAndProgress();
   });
 
   els.copyShareLinkBtn.addEventListener("click", async () => {
+    if (!isTeacher()) return;
     const link = buildShareLink();
     try {
       await navigator.clipboard.writeText(link);
@@ -804,6 +963,7 @@
   });
 
   els.exportJsonBtn.addEventListener("click", () => {
+    if (!isTeacher()) return;
     const data = JSON.stringify({ studentName: state.studentName, exercises: state.exercises }, null, 2);
     downloadFile("rutina-piano.json", data, "application/json");
     showToast("Archivo rutina-piano.json descargado");
@@ -811,7 +971,7 @@
 
   els.exportProgressBtn.addEventListener("click", () => {
     const summary = {
-      alumno: state.studentName || "Sin nombre",
+      alumno: state.studentName || "Mario Adolfo",
       puntosTotales: state.points,
       nivel: getLevelName(state.points),
       ensayosRegistrados: state.history
@@ -821,6 +981,7 @@
   });
 
   els.clearHistoryBtn.addEventListener("click", () => {
+    if (!isTeacher()) return;
     if (state.history.length === 0 && state.points === 0) return;
     if (!window.confirm("¿Seguro que deseas reiniciar el historial y los puntos acumulados?")) return;
     state.history = [];
@@ -831,9 +992,8 @@
     showToast("Historial reiniciado");
   });
 
-  // Spacebar shortcut to Play/Pause metronome in Practice tab
   document.addEventListener("keydown", (e) => {
-    if (e.code !== "Space") return;
+    if (!session || e.code !== "Space") return;
     const tag = document.activeElement?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON") return;
     if (!els.panels.practice.classList.contains("active")) return;
@@ -883,7 +1043,7 @@
     if (!raw) return "";
     const trimmed = raw.trim();
     if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    if (/^[a-zA-Z0-9._/-]+$/.test(trimmed)) return trimmed; // relative repo path e.g. material/obra.pdf
+    if (/^[a-zA-Z0-9._/-]+$/.test(trimmed)) return trimmed;
     return "";
   }
 
@@ -928,5 +1088,5 @@
 
   // ---------------- Init ----------------
   applySharedRoutineFromHash();
-  renderAll();
+  applyAuthUI();
 })();
